@@ -191,7 +191,7 @@ function endGame() {
 function giveUp() {
   if (finalSolved) return;
   solveFinal(false);
-  showMessage("Here are all the answers", "bad");
+  showMessage("Here are all the answers", "bad", 4000);
 }
 
 function newGame() {
