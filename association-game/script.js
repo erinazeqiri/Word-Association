@@ -543,7 +543,7 @@ editorForm.addEventListener("submit", e => {
     const p = addToLibrary(readEditor());
     editor.close();
     playPuzzle(p);
-    showMessage("🧩 Saved to My puzzles — copy its link with 🔗", "good", 7000);
+    showMessage("🧩 Saved to My puzzles — copy its link with 🔗", "good", 4000);
   } catch (err) {
     showEditorError(err.message);
   }
@@ -614,7 +614,7 @@ document.getElementById("fillFromText").addEventListener("click", () => {
 document.getElementById("copyLink").addEventListener("click", async () => {
   if (await copyText(shareUrl(game))) {
     if (isLocalOnly()) showMessage(LOCAL_WARNING, "bad", 9000);
-    else showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good", 7000);
+    else showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good", 4000);
   }
 });
 
