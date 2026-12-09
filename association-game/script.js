@@ -15,7 +15,7 @@ const DEFAULT_GAME = {
 };
 
 const STORAGE_KEY = "association-game-puzzle";
-let game = loadPuzzle();
+let game = DEFAULT_GAME; // the real puzzle is loaded at the bottom, once everything is set up
 
 // ===============================
 //  GAME LOGIC
@@ -356,10 +356,43 @@ function decodePuzzle(code) {
 }
 
 // Order: shared link > last saved puzzle > example puzzle
+// --- Short links (#g=): the compact text format, base64-encoded so answers aren't readable ---
+function compactText(p) {
+  const lines = [];
+  if (p.name) lines.push("Name=" + p.name);
+  LETTERS.forEach(l => lines.push(l + ":" + p.groups[l].clues.join(",") + "=" + p.groups[l].answers.join("/")));
+  lines.push("Final=" + p.final.join("/"));
+  return lines.join("\n");
+}
+
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  bytes.forEach(b => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(code) {
+  const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+
+function linkHash(p) {
+  return "#g=" + toBase64Url(compactText(p));
+}
+
+// Reads #g= (short) and #p= (older, longer) links. Throws if the link is cut off or broken.
+function puzzleFromHash(hash) {
+  const m = hash.match(/^#([gp])=([A-Za-z0-9_-]+)/);
+  if (!m) throw new Error("not a puzzle link");
+  return m[1] === "g" ? parsePuzzle(fromBase64Url(m[2])) : decodePuzzle(m[2]);
+}
+
+let linkBroken = false;
+
 function loadPuzzle() {
-  const hash = location.hash.match(/^#p=(.+)$/);
-  if (hash) {
-    try { return decodePuzzle(hash[1]); } catch (e) { /* bad link, fall through */ }
+  if (/^#[gp]=/.test(location.hash)) {
+    try { return puzzleFromHash(location.hash); } catch (e) { linkBroken = true; }
   }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -374,8 +407,15 @@ function savePuzzle(p) {
 
 // Link that opens the game straight into this puzzle
 function shareUrl(p) {
-  return location.href.split("#")[0] + "#p=" + encodePuzzle(p);
+  return location.href.split("#")[0] + linkHash(p);
 }
+
+// Links made on Live Server or from a file only work on this computer
+function isLocalOnly() {
+  return location.protocol === "file:" || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+}
+
+const LOCAL_WARNING = "⚠️ Copied, but this link only works on this computer. Copy it from the Vercel site to use it on your phone.";
 
 async function copyText(text) {
   try {
@@ -391,7 +431,7 @@ async function copyText(text) {
 function playPuzzle(p) {
   game = p;
   savePuzzle(p);
-  history.replaceState(null, "", "#p=" + encodePuzzle(p));
+  history.replaceState(null, "", linkHash(p));
   newGame();
 }
 
@@ -540,7 +580,8 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 document.getElementById("shareBtn").addEventListener("click", async () => {
   let p;
   try { p = readEditor(); } catch (err) { return showEditorError(err.message); }
-  if (await copyText(shareUrl(p))) showEditorError("✓ Link copied! Anyone who opens it plays this puzzle.", true);
+  if (await copyText(shareUrl(p)))
+    showEditorError(isLocalOnly() ? LOCAL_WARNING : "✓ Link copied! Anyone who opens it plays this puzzle.", !isLocalOnly());
 });
 
 // --- Paste text: same format as the file ---
@@ -571,7 +612,10 @@ document.getElementById("fillFromText").addEventListener("click", () => {
 
 // --- Copy link for the puzzle being played ---
 document.getElementById("copyLink").addEventListener("click", async () => {
-  if (await copyText(shareUrl(game))) showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good", 7000);
+  if (await copyText(shareUrl(game))) {
+    if (isLocalOnly()) showMessage(LOCAL_WARNING, "bad", 9000);
+    else showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good", 7000);
+  }
 });
 
 // --- My puzzles window ---
@@ -623,7 +667,7 @@ function renderLibrary() {
     });
     btn("🔗 Copy link", "", async () => {
       if (await copyText(shareUrl(p))) {
-        libraryMsg.textContent = "✓ Link for \"" + p.name + "\" copied!";
+        libraryMsg.textContent = isLocalOnly() ? LOCAL_WARNING : "✓ Link for \"" + p.name + "\" copied!";
       }
     });
     btn("✏️", "lib-icon", () => {
@@ -654,10 +698,17 @@ document.getElementById("libraryNew").addEventListener("click", () => {
 });
 
 // A puzzle opened from someone's link is added to My puzzles too
-if (/^#p=/.test(location.hash) && game !== DEFAULT_GAME) {
+game = loadPuzzle();
+
+if (/^#[gp]=/.test(location.hash) && !linkBroken) {
   game = addToLibrary(game);
   savePuzzle(game);
+  history.replaceState(null, "", linkHash(game)); // upgrade old long links to short ones
 }
 
 buildEditor();
 newGame();
+
+if (linkBroken) {
+  showMessage("⚠️ That puzzle link was cut off or broken. Ask for it again.", "bad");
+}

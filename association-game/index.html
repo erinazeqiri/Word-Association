@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Word Association Game</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="game">
@@ -12,7 +12,7 @@
       <h1>Word Association</h1>
       <div class="stats">
         <span>⭐ <strong id="points">0</strong> pts</span>
-        <button class="link-btn" id="copyLink" title="Copy a link to this puzzle">🔗 Copy link</button>
+        <button class="link-btn" id="copyLink" title="Copy a link to this puzzle">🔗 <span class="full">Copy link</span><span class="short">Link</span></button>
       </div>
     </header>
 
@@ -32,10 +32,10 @@
     <p class="message" id="message"></p>
 
     <div class="controls">
-      <button id="giveUp">Show all answers</button>
-      <button id="restart">New game</button>
-      <button id="openEditor">✏️ Create puzzle</button>
-      <button id="openLibrary">📚 My puzzles</button>
+      <button id="giveUp"><span class="full">Show all answers</span><span class="short">👁 Reveal</span></button>
+      <button id="restart"><span class="full">New game</span><span class="short">↻ Restart</span></button>
+      <button id="openEditor">✏️ <span class="full">Create puzzle</span><span class="short">Create</span></button>
+      <button id="openLibrary">📚 <span class="full">My puzzles</span><span class="short">Saved</span></button>
     </div>
   </main>
 
@@ -98,6 +98,6 @@ Final = Vacation / Holiday"></textarea>
     </div>
   </dialog>
 
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>
