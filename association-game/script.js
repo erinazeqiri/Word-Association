@@ -169,9 +169,19 @@ function resetInput() {
   targetText.textContent = "👆 Tap a coloured box or the ★ final to answer";
 }
 
-function showMessage(text, type) {
+let messageTimer = null;
+
+// Shows a message; if hideAfterMs is given, it disappears after that time
+function showMessage(text, type, hideAfterMs) {
+  clearTimeout(messageTimer);
   message.textContent = text;
   message.className = "message " + type;
+  if (hideAfterMs) {
+    messageTimer = setTimeout(() => {
+      message.textContent = "";
+      message.className = "message";
+    }, hideAfterMs);
+  }
 }
 
 function endGame() {
@@ -493,7 +503,7 @@ editorForm.addEventListener("submit", e => {
     const p = addToLibrary(readEditor());
     editor.close();
     playPuzzle(p);
-    showMessage("🧩 Saved to My puzzles — copy its link with 🔗", "good");
+    showMessage("🧩 Saved to My puzzles — copy its link with 🔗", "good", 7000);
   } catch (err) {
     showEditorError(err.message);
   }
@@ -561,7 +571,7 @@ document.getElementById("fillFromText").addEventListener("click", () => {
 
 // --- Copy link for the puzzle being played ---
 document.getElementById("copyLink").addEventListener("click", async () => {
-  if (await copyText(shareUrl(game))) showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good");
+  if (await copyText(shareUrl(game))) showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good", 7000);
 });
 
 // --- My puzzles window ---
