@@ -1,0 +1,886 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Orelega+One&display=swap");
+
+/* ---------- Palette: cartoon "sticker" style ---------- */
+:root {
+  --base: #263f2a;          /* outline + text colour */
+  --white: #ffffff;
+  --grey: #f2f2f2;
+  --orange: #fdc25b;
+  --orange-dark: #ee9448;
+  --green: #71bd26;
+  --mint: #4cf2ca;
+  --blue: #3a9bdc;
+  --red: #e9576f;
+  --violet: #6a5acd;
+  --sky: #a6d2ef;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: "Outfit", "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--base);
+  background-color: var(--sky);
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.55), transparent 35%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 18px, transparent 18px 36px);
+  display: flex;
+  justify-content: center;
+  padding: clamp(22px, 4vh, 36px) 12px clamp(8px, 2vh, 18px);
+}
+
+/* ---------- Shared "sticker" look: outline + inner highlight + inner shade ---------- */
+.clue,
+.solution,
+.final,
+#check,
+.controls button,
+.stats span,
+h1 {
+  --bg: var(--white);
+  border: 2px solid var(--base);
+  background-color: var(--bg);
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 50%, var(--bg)),
+    inset 0 -4px color-mix(in srgb, #000 25%, var(--bg));
+}
+
+button {
+  font-family: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+button:hover:not(:disabled):not(.open):not(.done) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+button:active:not(:disabled):not(.open):not(.done) {
+  transform: translateY(2px);
+  box-shadow: inset 0 4px color-mix(in srgb, #000 20%, var(--bg));
+}
+
+/* ---------- Main panel ---------- */
+.game {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.3vh, 12px);
+  padding: clamp(20px, 3.5vh, 30px) clamp(12px, 3vw, 24px) clamp(14px, 2.4vh, 22px);
+  border: 2px solid var(--base);
+  border-radius: 18px;
+  background: var(--orange);
+  box-shadow: inset 0 -8px 0 var(--orange-dark), 0 6px 0 rgba(38, 63, 42, 0.25);
+}
+
+/* ---------- Header ---------- */
+.top {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Title sits on the panel's top edge like a label */
+h1 {
+  --bg: var(--white);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 6px 22px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-family: "Orelega One", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(18px, 3.4vh, 28px);
+  letter-spacing: 0.02em;
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+}
+
+.stats span {
+  --bg: var(--white);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 5px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.stats strong {
+  font-size: 18px;
+  display: inline-block;
+}
+
+.stats strong.bump {
+  animation: bump 0.5s ease;
+}
+
+@keyframes bump {
+  40% { transform: scale(1.7) rotate(-10deg); color: var(--green); }
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--base) 75%, transparent);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ---------- Board ---------- */
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: clamp(8px, 1.6vw, 14px);
+}
+
+.column:nth-child(1) { --c: var(--green); }
+.column:nth-child(2) { --c: var(--blue); }
+.column:nth-child(3) { --c: var(--red); }
+.column:nth-child(4) { --c: var(--violet); }
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 1vh, 9px);
+  min-height: 0;
+}
+
+/* Clue boxes — coloured buttons until opened */
+.clue {
+  --bg: var(--c);
+  flex: 1;
+  min-height: 0;
+  max-height: 58px;
+  padding: 0 4px 2px;
+  border-radius: 10px;
+  color: var(--white);
+  font-size: clamp(14px, 2.3vh, 18px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+/* Revealed word: clean white card */
+.clue.open {
+  --bg: var(--white);
+  color: var(--base);
+  text-shadow: none;
+  cursor: default;
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #000 5%, var(--grey)),
+    inset 0 -3px 0 var(--grey);
+  animation: flip 0.45s ease;
+}
+
+@keyframes flip {
+  0% { transform: rotateX(90deg) scale(0.9); }
+  60% { transform: rotateX(-15deg) scale(1.05); }
+  100% { transform: none; }
+}
+
+/* Group answer boxes (A, B, C, D) */
+.solution {
+  --bg: var(--base);
+  flex: 1.15;
+  min-height: 0;
+  max-height: 64px;
+  margin-top: clamp(0px, 0.6vh, 6px);
+  padding: 0 4px 2px;
+  border-radius: 12px;
+  color: var(--white);
+  font-size: clamp(15px, 2.6vh, 20px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 20%, var(--bg)),
+    inset 0 -5px 0 var(--c);
+}
+
+.solution.done {
+  --bg: var(--c);
+  cursor: default;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 50%, var(--bg)),
+    inset 0 -4px color-mix(in srgb, #000 25%, var(--bg));
+  animation: pop 0.6s ease;
+}
+
+.solution.done::before {
+  content: "✓ ";
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.15) rotate(3deg); }
+  60% { transform: scale(0.96) rotate(-2deg); }
+  100% { transform: none; }
+}
+
+/* ---------- Final answer box ---------- */
+.final {
+  --bg: var(--mint);
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 380px;
+  height: clamp(44px, 7.5vh, 62px);
+  margin: 0 auto;
+  border-radius: 14px;
+  color: var(--base);
+  font-size: clamp(17px, 3vh, 24px);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.final::before {
+  content: "★ ";
+}
+
+.final.done {
+  --bg: var(--green);
+  color: var(--white);
+  cursor: default;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+  animation: pop 0.7s ease;
+}
+
+.final.done::before {
+  content: "🏆 ";
+}
+
+/* The box the player has chosen to answer */
+.selected {
+  outline: 3px dashed var(--base);
+  outline-offset: 3px;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.04); }
+}
+
+/* Wrong answer wobble */
+.shake {
+  animation: shake 0.4s ease !important;
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-7px) rotate(-2deg); }
+  40%, 80% { transform: translateX(7px) rotate(2deg); }
+}
+
+/* ---------- Answer input ---------- */
+.answer-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  flex-shrink: 0;
+}
+
+#target {
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--base) 80%, transparent);
+}
+
+#answer {
+  flex: 0 1 280px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--base);
+  background: var(--white);
+  border: 2px solid var(--base);
+  border-radius: 10px;
+  outline: none;
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #000 5%, var(--grey)),
+    inset 0 -3px 0 var(--grey);
+}
+
+#answer:focus {
+  border-color: var(--blue);
+}
+
+#answer::placeholder {
+  color: #9aa59c;
+}
+
+#answer:disabled {
+  background: color-mix(in srgb, #fff 55%, var(--orange));
+}
+
+#check,
+.controls button {
+  height: 44px;
+  padding: 0 22px 2px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+#check {
+  --bg: var(--green);
+  color: var(--white);
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+#check:disabled {
+  --bg: #e6e6e6;
+  color: #9aa59c;
+  text-shadow: none;
+  cursor: default;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding-bottom: 6px;
+}
+
+.controls button {
+  --bg: var(--white);
+  color: var(--base);
+}
+
+#restart {
+  --bg: var(--blue);
+  color: var(--white);
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+/* ---------- Messages ---------- */
+.message {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+  min-height: 22px;
+  flex-shrink: 0;
+}
+
+.message.good {
+  color: #3f6e12;
+  animation: pop 0.5s ease;
+}
+
+.message.bad {
+  color: #a33d4e;
+  animation: shake 0.4s ease;
+}
+
+/* ---------- Confetti ---------- */
+.confetti {
+  position: fixed;
+  top: -20px;
+  width: 10px;
+  height: 14px;
+  border: 2px solid var(--base);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 10;
+  animation: fall linear forwards;
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 600px) {
+  .board {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .help {
+    display: none;
+  }
+
+  .top {
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .clue,
+  .solution {
+    font-size: 14px;
+  }
+
+  #check,
+  .controls button {
+    padding: 0 12px 2px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 560px) {
+  .help {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Third control button ---------- */
+.controls {
+  flex-wrap: wrap;
+}
+
+#openEditor {
+  --bg: var(--mint);
+  color: var(--base);
+}
+
+/* ---------- Puzzle editor ---------- */
+#editor {
+  width: min(860px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 2px solid var(--base);
+  border-radius: 18px;
+  background: var(--orange);
+  color: var(--base);
+  box-shadow: inset 0 -8px 0 var(--orange-dark), 0 20px 50px rgba(38, 63, 42, 0.45);
+  overflow: auto;
+}
+
+#editor::backdrop {
+  background: rgba(38, 63, 42, 0.55);
+}
+
+#editor[open] {
+  animation: pop 0.35s ease;
+}
+
+#editorForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px clamp(12px, 3vw, 24px) 22px;
+}
+
+#editor h2 {
+  margin: 0;
+  text-align: center;
+  font-family: "Orelega One", Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+}
+
+.editor-help {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.editor-groups {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.editor-group:nth-child(1) { --c: var(--green); }
+.editor-group:nth-child(2) { --c: var(--blue); }
+.editor-group:nth-child(3) { --c: var(--red); }
+.editor-group:nth-child(4) { --c: var(--violet); }
+
+.editor-group {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 2px solid var(--base);
+  border-radius: 12px;
+  background: var(--c);
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 45%, var(--c)),
+    inset 0 -4px color-mix(in srgb, #000 25%, var(--c));
+}
+
+.editor-group legend {
+  padding: 2px 10px 3px;
+  border: 2px solid var(--base);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+#editor input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--base);
+  background: var(--white);
+  border: 2px solid var(--base);
+  border-radius: 8px;
+  outline: none;
+  box-shadow: inset 0 -3px 0 var(--grey);
+}
+
+#editor input[type="text"]:focus {
+  border-color: var(--blue);
+}
+
+#editor input.editor-answer {
+  margin-top: 4px;
+  font-weight: 800;
+  background: color-mix(in srgb, #fff 80%, var(--orange));
+}
+
+#editor input.missing {
+  border-color: var(--red);
+  background: #fde8ec;
+}
+
+.editor-final {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.editor-final span {
+  flex-shrink: 0;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.editor-error {
+  margin: 0;
+  min-height: 20px;
+  text-align: center;
+  font-weight: 700;
+  color: #a33d4e;
+}
+
+.editor-error.good {
+  color: #3f6e12;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.editor-actions button {
+  --bg: var(--white);
+  height: 40px;
+  padding: 0 14px 2px;
+  border: 2px solid var(--base);
+  border-radius: 10px;
+  background-color: var(--bg);
+  color: var(--base);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 50%, var(--bg)),
+    inset 0 -4px color-mix(in srgb, #000 20%, var(--bg));
+}
+
+#saveBtn {
+  --bg: var(--green);
+  color: var(--white);
+  font-size: 16px;
+  padding: 0 24px 2px;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+@media (max-width: 700px) {
+  .editor-groups {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .controls {
+    gap: 8px;
+  }
+
+  #openEditor {
+    order: -1;
+    width: 100%;
+    max-width: 280px;
+  }
+}
+
+/* ---------- Paste-text box ---------- */
+.paste-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.paste-box[hidden] {
+  display: none;
+}
+
+#pasteText {
+  width: 100%;
+  min-height: 130px;
+  padding: 10px 12px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--base);
+  background: var(--white);
+  border: 2px solid var(--base);
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+  box-shadow: inset 0 3px color-mix(in srgb, #000 5%, var(--grey));
+}
+
+#pasteText:focus {
+  border-color: var(--blue);
+}
+
+#fillFromText {
+  --bg: var(--blue);
+  height: 38px;
+  padding: 0 16px 2px;
+  border: 2px solid var(--base);
+  border-radius: 10px;
+  background-color: var(--bg);
+  color: var(--white);
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 50%, var(--bg)),
+    inset 0 -4px color-mix(in srgb, #000 25%, var(--bg));
+}
+
+/* =========================================================
+   Editor layout: wide popup that always fits the screen.
+   Paste box sits beside the columns instead of below them.
+   ========================================================= */
+#editor {
+  width: min(1320px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+}
+
+#editorForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title  title"
+    "help   help"
+    "groups groups"
+    "final  final"
+    "error  error"
+    "tools  main";
+  align-items: center;
+  gap: clamp(6px, 1.2vh, 12px) 16px;
+  max-height: calc(100dvh - 28px);
+  padding: clamp(10px, 2vh, 18px) clamp(12px, 2vw, 24px) clamp(14px, 2.4vh, 22px);
+}
+
+#editorForm.pasting {
+  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+  grid-template-areas:
+    "title  title"
+    "help   help"
+    "groups paste"
+    "final  paste"
+    "error  error"
+    "tools  main";
+}
+
+#editor h2         { grid-area: title; font-size: clamp(20px, 3.4vh, 28px); }
+.editor-help       { grid-area: help; font-size: 13px; }
+.editor-groups     { grid-area: groups; gap: 10px; }
+.editor-final      { grid-area: final; }
+.editor-error      { grid-area: error; min-height: 18px; font-size: 14px; }
+.paste-box         { grid-area: paste; align-self: stretch; min-height: 0; }
+#actionsTools      { grid-area: tools; justify-content: flex-start; }
+#actionsMain       { grid-area: main; justify-content: flex-end; flex-wrap: nowrap; }
+
+.editor-group {
+  gap: clamp(4px, 0.7vh, 6px);
+  padding: clamp(6px, 1.2vh, 10px) 8px;
+}
+
+#editor input[type="text"] {
+  height: clamp(28px, 4.3vh, 36px);
+  font-size: clamp(13px, 1.9vh, 15px);
+}
+
+#editor input.editor-answer {
+  margin-top: 2px;
+}
+
+.editor-actions button {
+  height: clamp(34px, 5vh, 40px);
+}
+
+/* Paste box fills the right-hand side, top to bottom */
+.paste-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#pasteText {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  font-size: clamp(12px, 1.8vh, 14px);
+  white-space: pre;
+  overflow: auto;
+}
+
+#fillFromText {
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+/* Narrower screens: paste box goes under the columns, buttons stack */
+@media (max-width: 1000px) {
+  #editorForm,
+  #editorForm.pasting {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title" "help" "groups" "final" "paste" "error" "tools" "main";
+  }
+
+  #editorForm.pasting .editor-help {
+    display: none;
+  }
+
+  #pasteText {
+    min-height: 90px;
+  }
+
+  #actionsTools,
+  #actionsMain {
+    justify-content: center;
+  }
+}
+
+/* Phones: the popup may scroll inside, there is no room otherwise */
+@media (max-width: 700px), (max-height: 520px) {
+  #editor {
+    overflow: auto;
+  }
+
+  #editorForm {
+    max-height: none;
+  }
+}
+
+/* =========================================================
+   Editor layout v3: fill the width, roomy paste box.
+   :has() makes the layout react to the open paste box even
+   if an old cached script is running.
+   ========================================================= */
+#editor {
+  width: min(1600px, calc(100vw - 24px));
+}
+
+#editorForm.pasting,
+#editorForm:has(#pasteBox:not([hidden])) {
+  grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+  grid-template-areas:
+    "title  title"
+    "help   help"
+    "groups paste"
+    "final  paste"
+    "error  error"
+    "tools  main";
+}
+
+.editor-final {
+  max-width: none;
+  margin: 0;
+}
+
+.editor-final input {
+  flex: 1;
+}
+
+#pasteText {
+  white-space: pre-wrap;
+  overflow-x: hidden;
+  font-size: clamp(13px, 1.9vh, 15px);
+}
+
+@media (max-width: 1000px) {
+  #editorForm.pasting,
+  #editorForm:has(#pasteBox:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title" "help" "groups" "final" "paste" "error" "tools" "main";
+  }
+}
