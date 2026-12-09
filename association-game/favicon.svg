@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Orange tile with dark outline and darker bottom edge -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#ee9448"/>
+  <rect x="2" y="2" width="60" height="55" rx="14" fill="#fdc25b"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#263f2a" stroke-width="3"/>
+
+  <!-- Four column colours: A green, B blue, C red, D violet -->
+  <g stroke="#263f2a" stroke-width="2.5">
+    <rect x="10" y="9"  width="20" height="20" rx="5" fill="#71bd26"/>
+    <rect x="34" y="9"  width="20" height="20" rx="5" fill="#3a9bdc"/>
+    <rect x="10" y="33" width="20" height="20" rx="5" fill="#e9576f"/>
+    <rect x="34" y="33" width="20" height="20" rx="5" fill="#6a5acd"/>
+  </g>
+
+  <!-- Final-answer star in the middle -->
+  <circle cx="32" cy="31" r="11" fill="#4cf2ca" stroke="#263f2a" stroke-width="2.5"/>
+  <path d="M32 23.6l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#263f2a"/>
+</svg>
