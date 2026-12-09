@@ -1,0 +1,5 @@
+{
+  "redirects": [
+    { "source": "/", "destination": "/association-game/", "permanent": false }
+  ]
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Word Association Game</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main class="game">
@@ -12,6 +12,7 @@
       <h1>Word Association</h1>
       <div class="stats">
         <span>⭐ <strong id="points">0</strong> pts</span>
+        <button class="link-btn" id="copyLink" title="Copy a link to this puzzle">🔗 Copy link</button>
       </div>
     </header>
 
@@ -34,6 +35,7 @@
       <button id="giveUp">Show all answers</button>
       <button id="restart">New game</button>
       <button id="openEditor">✏️ Create puzzle</button>
+      <button id="openLibrary">📚 My puzzles</button>
     </div>
   </main>
 
@@ -45,10 +47,16 @@
 
       <div class="editor-groups" id="editorGroups"></div>
 
-      <label class="editor-final">
-        <span>★ Final answer</span>
-        <input type="text" id="edFinal" placeholder="e.g. Vacation / Holiday">
-      </label>
+      <div class="editor-final">
+        <label class="ed-field ed-name">
+          <span>🏷 Name</span>
+          <input type="text" id="edName" maxlength="60" placeholder="e.g. Geography night">
+        </label>
+        <label class="ed-field">
+          <span>★ Final answer</span>
+          <input type="text" id="edFinal" placeholder="e.g. Vacation / Holiday">
+        </label>
+      </div>
 
       <p class="editor-error" id="editorError"></p>
 
@@ -76,6 +84,20 @@ Final = Vacation / Holiday"></textarea>
     </form>
   </dialog>
 
-  <script src="script.js?v=3"></script>
+  <!-- My puzzles: everything you saved, ready to play or share -->
+  <dialog id="library">
+    <div class="library-inner">
+      <h2>📚 My puzzles</h2>
+      <p class="editor-help">Every puzzle you save is kept here. Copy its link to play it anytime or send it to friends.</p>
+      <ul class="lib-list" id="libraryList"></ul>
+      <p class="editor-error good" id="libraryMsg"></p>
+      <div class="editor-actions">
+        <button type="button" id="libraryClose">Close</button>
+        <button type="button" id="libraryNew">✏️ New puzzle</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js?v=4"></script>
 </body>
 </html>

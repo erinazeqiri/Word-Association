@@ -259,6 +259,7 @@ const editorForm = document.getElementById("editorForm");
 const editorGroups = document.getElementById("editorGroups");
 const editorError = document.getElementById("editorError");
 const edFinal = document.getElementById("edFinal");
+const edName = document.getElementById("edName");
 const fileInput = document.getElementById("fileInput");
 
 function splitList(text, sep) {
@@ -268,6 +269,7 @@ function splitList(text, sep) {
 // Turns a puzzle into the simple text format
 function puzzleToText(p) {
   const lines = ["# Word Association puzzle", "# Column: clue 1, clue 2, clue 3, clue 4 = answer / other accepted answer"];
+  if (p.name) lines.push(`Name = ${p.name}`);
   LETTERS.forEach(l => lines.push(`${l}: ${p.groups[l].clues.join(", ")} = ${p.groups[l].answers.join(" / ")}`));
   lines.push(`Final = ${p.final.join(" / ")}`);
   return lines.join("\n") + "\n";
@@ -280,9 +282,16 @@ function parsePuzzle(text) {
 
   const groups = [];
   let final = null;
+  let name = "";
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
+
+    const nameMatch = line.match(/^(name|title)\s*[:=]\s*(.+)$/i);
+    if (nameMatch) {
+      name = nameMatch[2].trim();
+      continue;
+    }
 
     const finalMatch = line.match(/^(final|solution|★)\s*[:=]\s*(.+)$/i);
     if (finalMatch) {
@@ -297,7 +306,7 @@ function parsePuzzle(text) {
   }
 
   if (groups.length !== 4) throw new Error(`The file needs 4 column lines, but it has ${groups.length}.`);
-  const p = { groups: {}, final: final || [] };
+  const p = { name, groups: {}, final: final || [] };
   LETTERS.forEach((l, i) => (p.groups[l] = groups[i]));
   return validatePuzzle(p);
 }
@@ -316,6 +325,8 @@ function validatePuzzle(p) {
 
   const tidy = list => list.map(s => String(s).trim()).filter(Boolean);
   const out = { groups: {}, final: tidy(p.final) };
+  const name = String(p.name || "").trim().slice(0, 60);
+  if (name) out.name = name;
   LETTERS.forEach(l => (out.groups[l] = { clues: tidy(p.groups[l].clues), answers: tidy(p.groups[l].answers) }));
   return out;
 }
@@ -351,6 +362,64 @@ function savePuzzle(p) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
 
+// Link that opens the game straight into this puzzle
+function shareUrl(p) {
+  return location.href.split("#")[0] + "#p=" + encodePuzzle(p);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    prompt("Copy this link:", text);
+    return false;
+  }
+}
+
+// Switch the game to a puzzle; the address bar becomes its link (bookmarkable)
+function playPuzzle(p) {
+  game = p;
+  savePuzzle(p);
+  history.replaceState(null, "", "#p=" + encodePuzzle(p));
+  newGame();
+}
+
+// --- My puzzles: every saved puzzle is kept in this browser ---
+const LIBRARY_KEY = "association-game-library";
+
+function getLibrary() {
+  try {
+    const list = JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(e => e && e.puzzle) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function setLibrary(list) {
+  try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+}
+
+// Same clues + answers, ignoring the name
+function samePuzzle(a, b) {
+  const strip = p => JSON.stringify({ groups: p.groups, final: p.final });
+  return strip(a) === strip(b);
+}
+
+// Adds or updates a puzzle (matched by name, or by identical content). Returns the stored puzzle.
+function addToLibrary(p) {
+  const list = getLibrary();
+  if (!p.name) p = { ...p, name: "Puzzle " + (list.length + 1) };
+  const key = p.name.toLowerCase();
+  const i = list.findIndex(e => e.puzzle.name.toLowerCase() === key || samePuzzle(e.puzzle, p));
+  const entry = { puzzle: p, saved: Date.now() };
+  if (i === -1) list.unshift(entry);
+  else list[i] = entry;
+  setLibrary(list);
+  return p;
+}
+
 // --- Editor form ---
 function buildEditor() {
   editorGroups.innerHTML = "";
@@ -366,6 +435,7 @@ function buildEditor() {
 }
 
 function fillEditor(p) {
+  edName.value = p.name || "";
   LETTERS.forEach(l => {
     p.groups[l].clues.forEach((c, i) => (document.getElementById(`ed${l}${i + 1}`).value = c));
     document.getElementById(`ed${l}ans`).value = p.groups[l].answers.join(" / ");
@@ -377,7 +447,7 @@ function fillEditor(p) {
 
 // Reads the form; marks empty boxes in red
 function readEditor() {
-  const p = { groups: {}, final: splitList(edFinal.value, "/") };
+  const p = { name: edName.value.trim(), groups: {}, final: splitList(edFinal.value, "/") };
   let ok = true;
   const need = (input, filled) => {
     input.classList.toggle("missing", !filled);
@@ -401,10 +471,16 @@ function readEditor() {
   return validatePuzzle(p);
 }
 
-function openEditor() {
-  fillEditor(game);
+function openEditor(p) {
+  fillEditor(p || game);
   editor.showModal();
 }
+
+const BLANK_PUZZLE = {
+  name: "",
+  groups: Object.fromEntries(["A", "B", "C", "D"].map(l => [l, { clues: ["", "", "", ""], answers: [] }])),
+  final: []
+};
 
 function showEditorError(text, good) {
   editorError.textContent = text;
@@ -414,18 +490,16 @@ function showEditorError(text, good) {
 editorForm.addEventListener("submit", e => {
   e.preventDefault();
   try {
-    game = readEditor();
-    savePuzzle(game);
-    history.replaceState(null, "", location.pathname + location.search); // drop old share link
+    const p = addToLibrary(readEditor());
     editor.close();
-    newGame();
-    showMessage("🧩 Your puzzle is ready!", "good");
+    playPuzzle(p);
+    showMessage("🧩 Saved to My puzzles — copy its link with 🔗", "good");
   } catch (err) {
     showEditorError(err.message);
   }
 });
 
-document.getElementById("openEditor").addEventListener("click", openEditor);
+document.getElementById("openEditor").addEventListener("click", () => openEditor());
 document.getElementById("cancelBtn").addEventListener("click", () => editor.close());
 document.getElementById("defaultBtn").addEventListener("click", () => fillEditor(DEFAULT_GAME));
 document.getElementById("uploadBtn").addEventListener("click", () => fileInput.click());
@@ -456,13 +530,7 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 document.getElementById("shareBtn").addEventListener("click", async () => {
   let p;
   try { p = readEditor(); } catch (err) { return showEditorError(err.message); }
-  const url = location.href.split("#")[0] + "#p=" + encodePuzzle(p);
-  try {
-    await navigator.clipboard.writeText(url);
-    showEditorError("✓ Link copied! Anyone who opens it plays this puzzle.", true);
-  } catch (e) {
-    prompt("Copy this link:", url);
-  }
+  if (await copyText(shareUrl(p))) showEditorError("✓ Link copied! Anyone who opens it plays this puzzle.", true);
 });
 
 // --- Paste text: same format as the file ---
@@ -490,6 +558,96 @@ document.getElementById("fillFromText").addEventListener("click", () => {
     showEditorError("Couldn't read that text: " + err.message);
   }
 });
+
+// --- Copy link for the puzzle being played ---
+document.getElementById("copyLink").addEventListener("click", async () => {
+  if (await copyText(shareUrl(game))) showMessage("🔗 Link copied! Open it anytime to play this puzzle.", "good");
+});
+
+// --- My puzzles window ---
+const library = document.getElementById("library");
+const libraryList = document.getElementById("libraryList");
+const libraryMsg = document.getElementById("libraryMsg");
+
+function renderLibrary() {
+  const list = getLibrary();
+  libraryList.innerHTML = "";
+  libraryMsg.textContent = "";
+
+  if (list.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "lib-empty";
+    empty.textContent = "No saved puzzles yet. Make one with ✏️ New puzzle and it will show up here.";
+    libraryList.appendChild(empty);
+    return;
+  }
+
+  list.forEach((entry, i) => {
+    const p = entry.puzzle;
+    const li = document.createElement("li");
+    li.className = "lib-item";
+
+    const info = document.createElement("div");
+    info.className = "lib-info";
+    const title = document.createElement("strong");
+    title.textContent = p.name;
+    const meta = document.createElement("span");
+    meta.textContent = "Saved " + new Date(entry.saved).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    info.append(title, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "lib-actions";
+    const btn = (label, cls, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.className = cls;
+      b.addEventListener("click", fn);
+      actions.appendChild(b);
+    };
+
+    btn("▶ Play", "lib-play", () => {
+      library.close();
+      playPuzzle(p);
+      showMessage("▶ Playing: " + p.name, "good");
+    });
+    btn("🔗 Copy link", "", async () => {
+      if (await copyText(shareUrl(p))) {
+        libraryMsg.textContent = "✓ Link for \"" + p.name + "\" copied!";
+      }
+    });
+    btn("✏️", "lib-icon", () => {
+      library.close();
+      openEditor(p);
+    });
+    btn("🗑", "lib-icon", () => {
+      if (!confirm('Delete "' + p.name + '"?')) return;
+      const all = getLibrary();
+      all.splice(i, 1);
+      setLibrary(all);
+      renderLibrary();
+    });
+
+    li.append(info, actions);
+    libraryList.appendChild(li);
+  });
+}
+
+document.getElementById("openLibrary").addEventListener("click", () => {
+  renderLibrary();
+  library.showModal();
+});
+document.getElementById("libraryClose").addEventListener("click", () => library.close());
+document.getElementById("libraryNew").addEventListener("click", () => {
+  library.close();
+  openEditor(BLANK_PUZZLE);
+});
+
+// A puzzle opened from someone's link is added to My puzzles too
+if (/^#p=/.test(location.hash) && game !== DEFAULT_GAME) {
+  game = addToLibrary(game);
+  savePuzzle(game);
+}
 
 buildEditor();
 newGame();

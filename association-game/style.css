@@ -884,3 +884,191 @@ h1 {
       "title" "help" "groups" "final" "paste" "error" "tools" "main";
   }
 }
+
+/* =========================================================
+   Copy link button, name field, My puzzles window
+   ========================================================= */
+.stats {
+  align-items: center;
+}
+
+.link-btn,
+#openLibrary,
+.lib-actions button {
+  --bg: var(--white);
+  border: 2px solid var(--base);
+  background-color: var(--bg);
+  color: var(--base);
+  font-weight: 700;
+  box-shadow:
+    inset 0 3px color-mix(in srgb, #fff 50%, var(--bg)),
+    inset 0 -4px color-mix(in srgb, #000 20%, var(--bg));
+}
+
+.link-btn {
+  --bg: var(--blue);
+  height: 32px;
+  padding: 0 12px 2px;
+  border-radius: 999px;
+  color: var(--white);
+  font-size: 13px;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+#openLibrary {
+  --bg: var(--orange);
+}
+
+/* Name + final answer side by side */
+.editor-final {
+  gap: 14px;
+}
+
+.ed-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ed-name {
+  flex: 0.8;
+}
+
+/* My puzzles dialog: same look as the editor */
+#library {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 2px solid var(--base);
+  border-radius: 18px;
+  background: var(--orange);
+  color: var(--base);
+  box-shadow: inset 0 -8px 0 var(--orange-dark), 0 20px 50px rgba(38, 63, 42, 0.45);
+  overflow: hidden;
+}
+
+#library::backdrop {
+  background: rgba(38, 63, 42, 0.55);
+}
+
+#library[open] {
+  animation: pop 0.35s ease;
+}
+
+.library-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 28px);
+  padding: 18px clamp(12px, 3vw, 24px) 22px;
+}
+
+#library h2 {
+  margin: 0;
+  text-align: center;
+  font-family: "Orelega One", Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+}
+
+.lib-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto; /* only the list scrolls if you have lots of puzzles */
+  min-height: 0;
+}
+
+.lib-item,
+.lib-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--base);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: inset 0 -4px 0 var(--grey);
+}
+
+.lib-empty {
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+}
+
+.lib-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lib-info strong {
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-info span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7a6e;
+}
+
+.lib-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.lib-actions button {
+  height: 36px;
+  padding: 0 12px 2px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.lib-actions .lib-play {
+  --bg: var(--green);
+  color: var(--white);
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+.lib-actions .lib-icon {
+  padding: 0 9px 2px;
+}
+
+#libraryNew {
+  --bg: var(--green);
+  color: var(--white);
+  text-shadow: 0 2px 0 rgba(38, 63, 42, 0.35);
+}
+
+@media (max-width: 600px) {
+  .lib-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lib-actions {
+    justify-content: space-between;
+  }
+
+  .editor-final {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .link-btn {
+    font-size: 12px;
+    padding: 0 9px 2px;
+  }
+}
