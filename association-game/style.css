@@ -1082,3 +1082,74 @@ body {
   background-size: 80px 80px;
   background-position: -4px -6px;
 }
+
+/* =========================================================
+   Editor height: use most of the screen, fields grow to fill
+   ========================================================= */
+#editor {
+  height: min(860px, calc(100dvh - 24px));
+}
+
+#editorForm {
+  height: 100%;
+  max-height: none;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  gap: clamp(8px, 1.6vh, 16px) 18px;
+  padding-top: clamp(14px, 2.6vh, 24px);
+  padding-bottom: clamp(16px, 3vh, 28px);
+}
+
+.editor-groups {
+  align-self: stretch;
+  min-height: 0;
+}
+
+.editor-group {
+  min-height: 0;
+  gap: clamp(6px, 1.2vh, 10px);
+  padding: clamp(12px, 2vh, 18px) 10px clamp(12px, 2vh, 16px);
+}
+
+.editor-group input[type="text"] {
+  flex: 1;
+  height: auto !important;
+  min-height: 30px;
+  max-height: 58px;
+  font-size: clamp(14px, 2.1vh, 17px) !important;
+}
+
+.editor-group input.editor-answer {
+  margin-top: clamp(4px, 1vh, 10px);
+}
+
+.editor-final input[type="text"] {
+  height: clamp(36px, 5.5vh, 46px) !important;
+  font-size: clamp(14px, 2vh, 17px) !important;
+}
+
+#pasteText {
+  font-size: clamp(13px, 2vh, 16px);
+  padding: 14px 16px;
+}
+
+.editor-actions button {
+  height: clamp(36px, 5.5vh, 46px);
+}
+
+/* Narrow screens: stacked layout keeps its natural height and scrolls inside */
+@media (max-width: 1000px), (max-height: 560px) {
+  #editor {
+    height: auto;
+    overflow: auto;
+  }
+
+  #editorForm {
+    height: auto;
+    grid-template-rows: none;
+  }
+
+  .editor-group input[type="text"] {
+    flex: none;
+    height: 36px !important;
+  }
+}
